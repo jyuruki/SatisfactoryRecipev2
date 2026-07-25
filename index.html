@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A clear, resource-limited Satisfactory factory planner with alternate recipes and Power Shard allocation.">
+  <meta name="theme-color" content="#101419">
+  <title>FICSIT Factory Planner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div>
+      <p class="eyebrow">Satisfactory production solver</p>
+      <h1>FICSIT Factory Planner</h1>
+      <p class="subtitle">Enter the resources you have. Get the maximum output and an exact, connected machine plan.</p>
+    </div>
+    <div class="data-badge" id="dataBadge" role="status">Loading game data…</div>
+  </header>
+
+  <main>
+    <section class="notice" aria-label="Power Shard explanation">
+      <strong>What Power Shards do here:</strong>
+      Your raw-resource supply determines the maximum sustainable output. Power Shards do not create more product from the same inputs; they let the planner fit that production into fewer machines.
+    </section>
+
+    <section class="panel setup-panel" id="setupPanel">
+      <div class="section-heading">
+        <div>
+          <p class="step-label">Step 1</p>
+          <h2>Choose the product and recipe rules</h2>
+        </div>
+        <button class="secondary-button" id="demoButton" type="button">Load reinforced-plate demo</button>
+      </div>
+
+      <div class="form-grid">
+        <label class="field field-wide">
+          <span>Search automated products</span>
+          <input id="itemSearch" type="search" placeholder="Type reinforced iron plate, computer, fuel…" autocomplete="off">
+        </label>
+
+        <label class="field field-wide">
+          <span>Final product</span>
+          <select id="targetSelect" disabled>
+            <option>Loading products…</option>
+          </select>
+        </label>
+
+        <fieldset class="field field-wide segmented-field">
+          <legend>Recipe availability</legend>
+          <div class="segmented-control" id="recipeModeControl">
+            <label><input type="radio" name="recipeMode" value="standard" checked><span>Normal recipes</span></label>
+            <label><input type="radio" name="recipeMode" value="unlocked"><span>My unlocked recipes</span></label>
+            <label><input type="radio" name="recipeMode" value="all"><span>Everything unlocked</span></label>
+          </div>
+          <p class="section-help"><strong>Normal recipes</strong> uses ordinary mined and extracted resources as the starting point. SAM Converter routes and alternate recipes are excluded unless you enable them.</p>
+        </fieldset>
+
+        <div class="field field-wide alternate-box" id="alternateBox" hidden>
+          <div class="alternate-toolbar">
+            <div>
+              <span class="field-title">Unlocked special recipes</span>
+              <small>Only recipes relevant to the selected product are shown. Select the alternate and Converter recipes available in your save.</small>
+            </div>
+            <div class="button-row">
+              <button class="text-button" id="selectRelevantAlternates" type="button">Select all shown</button>
+              <button class="text-button" id="clearAlternates" type="button">Clear</button>
+            </div>
+          </div>
+          <input id="alternateSearch" type="search" placeholder="Search every unlockable recipe…" autocomplete="off">
+          <div id="alternateList" class="alternate-list" aria-label="Unlocked recipes"></div>
+        </div>
+
+        <fieldset class="field field-wide segmented-field">
+          <legend>Input-rate unit</legend>
+          <div class="segmented-control compact" id="unitControl">
+            <label><input type="radio" name="rateUnit" value="minute" checked><span>Per minute</span></label>
+            <label><input type="radio" name="rateUnit" value="second"><span>Per second</span></label>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="panel" id="resourcePanel">
+      <div class="section-heading">
+        <div>
+          <p class="step-label">Step 2</p>
+          <h2>Enter output from your resource nodes</h2>
+          <p class="section-help">With Normal recipes selected, this should show only the ores, fluids, and gases you extract directly. Enter the total amount per minute or second available to this factory.</p>
+        </div>
+      </div>
+      <div id="resourceInputs" class="resource-grid empty-state">Choose a final product first.</div>
+    </section>
+
+    <section class="panel" id="shardPanel">
+      <div class="section-heading">
+        <div>
+          <p class="step-label">Step 3</p>
+          <h2>Set your overclocking budget</h2>
+        </div>
+      </div>
+
+      <div class="form-grid shard-grid">
+        <fieldset class="field segmented-field">
+          <legend>Budget entry</legend>
+          <div class="segmented-control compact" id="shardModeControl">
+            <label><input type="radio" name="shardMode" value="shards" checked><span>Power Shards</span></label>
+            <label><input type="radio" name="shardMode" value="slugs"><span>Power Slugs</span></label>
+          </div>
+        </fieldset>
+
+        <label class="field" id="directShardField">
+          <span>Total Power Shards available</span>
+          <input id="powerShards" type="number" min="0" step="1" value="0" inputmode="numeric">
+        </label>
+
+        <div class="slug-fields" id="slugFields" hidden>
+          <label class="field"><span>Blue slugs <small>×1 shard</small></span><input id="blueSlugs" type="number" min="0" step="1" value="0"></label>
+          <label class="field"><span>Yellow slugs <small>×2 shards</small></span><input id="yellowSlugs" type="number" min="0" step="1" value="0"></label>
+          <label class="field"><span>Purple slugs <small>×5 shards</small></span><input id="purpleSlugs" type="number" min="0" step="1" value="0"></label>
+        </div>
+
+        <label class="toggle-field field-wide">
+          <input id="compactLayout" type="checkbox" checked>
+          <span><strong>Use shards to minimize building count</strong><small>When disabled, the plan preserves every shard and underclocks extra machines as needed.</small></span>
+        </label>
+      </div>
+
+      <div class="action-row">
+        <button class="primary-button" id="calculateButton" type="button" disabled>Calculate optimal factory</button>
+        <p id="validationMessage" class="validation-message" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="results" class="results" hidden aria-live="polite">
+      <div class="results-hero">
+        <div>
+          <p class="eyebrow">Maximum sustainable output</p>
+          <h2 id="resultOutput">—</h2>
+          <p id="resultRecipeSummary"></p>
+        </div>
+        <div class="hero-stats" id="heroStats"></div>
+      </div>
+
+      <section class="panel limiting-panel">
+        <div class="section-heading compact-heading">
+          <div>
+            <p class="step-label">Resource result</p>
+            <h2>What limits the factory</h2>
+          </div>
+        </div>
+        <div id="limitingResources" class="limiting-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="step-label">Build order</p>
+            <h2>Connected factory flow</h2>
+            <p class="section-help">Each group has a permanent ID. Follow the “connect from” and “send to” instructions; matching IDs remove ambiguity.</p>
+          </div>
+          <label class="inline-toggle"><input id="showRates" type="checkbox"><span>Show flow rates</span></label>
+        </div>
+        <div id="factoryStages" class="factory-stages"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading compact-heading">
+          <div>
+            <p class="step-label">Connection checklist</p>
+            <h2>Every belt and pipe connection</h2>
+          </div>
+        </div>
+        <ol id="connectionChecklist" class="connection-list"></ol>
+      </section>
+
+      <section class="panel">
+        <details>
+          <summary>Technical totals and intermediate rates</summary>
+          <div id="technicalTable" class="technical-table-wrap"></div>
+        </details>
+      </section>
+    </section>
+
+    <section class="panel data-panel">
+      <details>
+        <summary>Game-data source and manual upload</summary>
+        <p>The planner loads the localized game Docs data mirrored by the SatisfactoryLP project. The source is documented as Satisfactory v1.2.3.1, Build 495413, retrieved July 17, 2026. You can load your own current <code>en-US.json</code> or legacy <code>Docs.json</code> directly from your Satisfactory installation.</p>
+        <div class="data-actions">
+          <label class="file-button">Load a Docs JSON file<input id="docsFileInput" type="file" accept=".json,application/json"></label>
+          <button class="secondary-button" id="refreshDataButton" type="button">Refresh remote data</button>
+        </div>
+        <p class="small-note">The selected file stays in your browser and is not uploaded anywhere.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p>Unofficial fan-made planning tool. Satisfactory and FICSIT are associated with Coffee Stain Studios.</p>
+  </footer>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
